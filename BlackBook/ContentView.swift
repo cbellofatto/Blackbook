@@ -82,7 +82,7 @@ struct RecommendationsView: View {
                     
                     // Suggested Entries Section
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Suggested Entries")
+                        Text("Suggested Service Providers")
                             .font(AppFonts.headline)
                             .foregroundColor(AppColors.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,12 +101,39 @@ struct RecommendationsView: View {
                         } else {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 16) {
-                                    ForEach(contactManager.contacts.prefix(3), id: \.identifier) { contact in
-                                        SuggestedEntryCard(contact: contact)
+                                    ForEach(contactManager.serviceProviders.prefix(3)) { provider in
+                                        ServiceProviderCard(provider: provider)
                                     }
                                 }
                                 .padding(.horizontal)
                             }
+                            
+                            VStack(spacing: 8) {
+                                if contactManager.isScanning {
+                                    HStack {
+                                        ProgressView()
+                                            .progressViewStyle(CircularProgressViewStyle(tint: AppColors.accent))
+                                        Text("Scanning contacts...")
+                                            .foregroundColor(AppColors.secondary)
+                                    }
+                                } else if let lastScan = contactManager.lastScanDate {
+                                    Text("Last scanned: \(lastScan.formatted(.relative(presentation: .named)))")
+                                        .font(AppFonts.caption)
+                                        .foregroundColor(AppColors.secondary)
+                                }
+                                
+                                Button(action: {
+                                    contactManager.fetchContacts()
+                                }) {
+                                    HStack {
+                                        Image(systemName: "arrow.clockwise")
+                                        Text("Re-run Contact Scan")
+                                    }
+                                }
+                                .modifier(PrimaryButtonStyle())
+                                .disabled(contactManager.isScanning)
+                            }
+                            .padding(.horizontal)
                         }
                     }
                     
@@ -129,17 +156,17 @@ struct RecommendationsView: View {
                 .padding(.vertical)
             }
             .background(AppColors.background)
-            .navigationTitle("Black Book")
+            .navigationTitle("Home")
         }
     }
 }
 
-struct SuggestedEntryCard: View {
-    let contact: CNContact
+struct ServiceProviderCard: View {
+    let provider: ServiceProvider
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let imageData = contact.imageData,
+            if let imageData = provider.contact.imageData,
                let uiImage = UIImage(data: imageData) {
                 Image(uiImage: uiImage)
                     .resizable()
@@ -154,17 +181,43 @@ struct SuggestedEntryCard: View {
                     .foregroundColor(AppColors.accent)
             }
             
-            Text("\(contact.givenName) \(contact.familyName)")
+            Text("\(provider.contact.givenName) \(provider.contact.familyName)")
                 .font(AppFonts.headline)
                 .foregroundColor(AppColors.accent)
             
-            if let phoneNumber = contact.phoneNumbers.first?.value.stringValue {
-                Text(phoneNumber)
+            let jobTitle = provider.contact.jobTitle
+            if !jobTitle.isEmpty {
+                Text(jobTitle)
+                    .font(AppFonts.subheadline)
+                    .foregroundColor(AppColors.secondary)
+            }
+            
+            let company = provider.contact.organizationName
+            if !company.isEmpty {
+                Text(company)
                     .font(AppFonts.caption)
                     .foregroundColor(AppColors.secondary)
             }
+            
+            // Confidence indicator
+            HStack {
+                Text("Confidence: \(Int(provider.confidence * 100))%")
+                    .font(AppFonts.caption)
+                    .foregroundColor(AppColors.secondary)
+                
+                Spacer()
+                
+                // Provider type indicator
+                Text(provider.providerType.rawValue.capitalized)
+                    .font(AppFonts.caption)
+                    .foregroundColor(AppColors.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(AppColors.accent.opacity(0.1))
+                    .cornerRadius(8)
+            }
         }
-        .frame(width: 150)
+        .frame(width: 200)
         .padding()
         .background(AppColors.surface)
         .cornerRadius(16)
@@ -241,4 +294,9 @@ Follow-up Tasks:
 3. Implement proper friend request handling
 4. Add analytics for invitation tracking
 5. Add invitation status tracking
+6. Get Google Custom Search API key and implement business verification
+7. Add caching for web search results
+8. Implement error handling and retry logic for API calls
+9. Add more sophisticated ML models for better service provider classification
+10. Implement business information enrichment from web search
 */
